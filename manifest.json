@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FXT Team New Tab",
-  "version": "1.5.4",
-  "permissions": ["nativeMessaging"],
+  "version": "1.6.0",
+  "permissions": ["nativeMessaging", "activeTab", "contextMenus"],
   "background": {"service_worker": "manual-update.js"},
   "description": "Открывает FXT Team при создании новой вкладки Chrome.",
   "host_permissions": ["https://homepage.fxtteam.ru/*"],
@@ -22,7 +22,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "FXT Team New Tab — обновления",
+    "default_title": "FXT Team New Tab",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

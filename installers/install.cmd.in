@@ -16,19 +16,8 @@ if not exist "%FXT_PS%" (
   "$bundle=Join-Path $stage 'bundle'; Expand-Archive -LiteralPath $zip -DestinationPath $bundle;" ^
   "$step='Установка файлов в '+$root; & (Join-Path $bundle 'update/setup.ps1') -Destination $root } finally { $dir=Get-Item -LiteralPath $stage; if ($dir.Parent.FullName -eq $parent -and $dir.Name -match '^[0-9a-f-]{36}$') { Remove-Item -LiteralPath $dir.FullName -Recurse -Force } } } catch { Write-Host $step; Write-Host $_.Exception.Message; exit 1 }"
 if errorlevel 1 goto failed
-echo.
-"%FXT_PS%" -NoProfile -ExecutionPolicy RemoteSigned -File "%FXT_ROOT%\update\windows.ps1" -Action Ask
-if errorlevel 1 goto browser
-"%FXT_PS%" -NoProfile -ExecutionPolicy RemoteSigned -File "%FXT_ROOT%\update\windows.ps1" -Action Enable
-if errorlevel 1 echo Автообновления включить не удалось. Файлы расширения готовы. После устранения причины запустите установщик ещё раз.
-:browser
-echo.
-echo В Chrome откройте chrome://extensions, включите «Режим разработчика»,
-echo нажмите «Загрузить распакованное расширение» и выберите папку:
-echo "%FXT_ROOT%\extension"
-"%FXT_PS%" -NoProfile -ExecutionPolicy RemoteSigned -File "%FXT_ROOT%\update\open-extensions.ps1"
-if errorlevel 1 echo Если Chrome установлен, откройте chrome://extensions/ вручную в нужном профиле.
-pause
+"%FXT_PS%" -NoProfile -STA -ExecutionPolicy RemoteSigned -File "%FXT_ROOT%\update\open-extensions.ps1"
+if errorlevel 1 goto failed
 exit /b 0
 :failed
 echo Установка прервана. Причина указана выше.

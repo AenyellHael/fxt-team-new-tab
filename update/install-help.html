@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подключение FXT Team New Tab</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; background: #0f172a; color: white }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 12px;
+    background: linear-gradient(135deg,#0f172a,#1e293b,#0f172a); isolation: isolate }
+  .scene { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none }
+  .scene i { position: absolute; width: 20rem; height: 20rem; border-radius: 50%; filter: blur(64px);
+    mix-blend-mode: screen; animation: drift 7s infinite ease-in-out }
+  .scene i:nth-child(1) { top: 0; left: -10rem; background: rgb(168 85 247 / 20%) }
+  .scene i:nth-child(2) { top: 0; right: -10rem; background: rgb(59 130 246 / 20%); animation-delay: 2s }
+  .scene i:nth-child(3) { bottom: -10rem; left: 5rem; background: rgb(236 72 153 / 20%); animation-delay: 4s }
+  @keyframes drift { 33% { transform: translate(30px,-50px) scale(1.1) } 66% { transform: translate(-20px,20px) scale(.9) } }
+  @media (prefers-reduced-motion: reduce) { .scene i { animation: none } }
+  main { width: min(100%, 40rem); padding: clamp(20px,4vw,32px); border-radius: 16px; border: 1px solid #ffffff1a;
+    background: rgb(24 24 27 / 95%); box-shadow: 0 25px 50px -12px #0006; backdrop-filter: blur(24px) }
+  header { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #ffffff1a; padding-bottom: 18px; margin-bottom: 20px }
+  header img { width: 48px; height: 48px; border-radius: 12px }
+  h1 { margin: 0; font-size: 1.35rem; line-height: 1.25; letter-spacing: -.025em }
+  #profile, #status { font-size: .875rem; color: rgb(255 255 255 / 65%) } #profile { margin: 4px 0 0; overflow-wrap: anywhere }
+  label { display: block; font-weight: 600; margin-bottom: 6px }
+  input { display: block; width: 100%; padding: .65rem .9rem; border-radius: 12px; font: inherit;
+    border: 1px solid #ffffff26; background: #ffffff0d; color: white }
+  button, a { display: inline-flex; align-items: center; margin: .6rem .4rem .3rem 0; padding: .65rem 1rem; border-radius: 14px;
+    border: 0; font: 600 .9375rem/1.35 system-ui, sans-serif; text-decoration: none; cursor: pointer; color: white }
+  button { background: #ffffff1a } button:hover { background: #ffffff33 }
+  a { background: #2b7fff } a:hover { background: #196de7 }
+  :focus-visible { outline: 2px solid #90bfff; outline-offset: 3px }
+  ol { margin: 22px 0; padding-left: 1.6em } li { padding-left: 4px; margin: .7rem 0 }
+  li::marker { color: #cbd5e1 } main > p { color: #cbd5e1 }
+</style>
+<div class="scene" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <header><img src="../extension/icons/icon48.png" alt="">
+    <div><h1>Подключите FXT Team New Tab</h1><p id="profile"></p></div>
+  </header>
+  <section id="install">
+  <label for="folder">Папка расширения</label>
+  <input id="folder" readonly>
+  <button id="copy">Скопировать путь ещё раз</button>
+  <span id="status" role="status"></span>
+  <ol>
+    <li>Откройте вкладку <b>Расширения</b> в этом окне. Если она не появилась, выберите в меню Chrome <b>⋮ → Расширения → Управление расширениями</b>.</li>
+    <li>Включите <b>Режим разработчика</b> и нажмите <b>Загрузить распакованное расширение</b>.</li>
+    <li>В окне выбора папки нажмите <b id="shortcut"></b>, вставьте путь через <b>Ctrl+V</b> и подтвердите выбор папки.</li>
+  </ol>
+  <p>Когда появится карточка <b>FXT Team New Tab</b>, откройте новую вкладку или проверьте расширение на стартовой странице.</p>
+  <a href="https://homepage.fxtteam.ru/?check-extension=1" target="_blank" rel="noopener noreferrer">Проверить установку</a>
+  </section>
+  <section id="uninstall" hidden>
+    <ol>
+      <li>Откройте вкладку <b>Расширения</b> в этом окне или выберите в меню Chrome <b>⋮ → Расширения → Управление расширениями</b>.</li>
+      <li>На карточке <b>FXT Team New Tab</b> нажмите <b>Удалить</b> и подтвердите. Если карточки нет, переходите к следующему шагу.</li>
+      <li>Вернитесь в мастер удаления. После последнего профиля подтвердите очистку, если хотите удалить общие файлы и ежедневные автообновления.</li>
+    </ol>
+  </section>
+</main>
+<script>
+  const args = new URLSearchParams(location.hash.slice(1));
+  if (args.get('mode') === 'uninstall') {
+    document.querySelector('#install').hidden = true;
+    document.querySelector('#uninstall').hidden = false;
+    document.querySelector('h1').textContent = document.title = 'Удаление FXT Team New Tab';
+  }
+  if (args.get('window')) document.title = args.get('window');
+  const folder = document.querySelector('#folder');
+  folder.value = args.get('folder') || '';
+  document.querySelector('#profile').textContent = 'Профиль Chrome — ' + (args.get('profile') || 'Default');
+  document.querySelector('#shortcut').textContent = navigator.platform.startsWith('Win') ? 'Alt+D' : 'Ctrl+L';
+  const status = document.querySelector('#status');
+  status.textContent = args.get('copied') === '1' ? 'Путь скопирован.' : 'Скопируйте путь перед выбором папки.';
+  document.querySelector('#copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(folder.value);
+      status.textContent = 'Путь скопирован.';
+    } catch {
+      folder.select();
+      status.textContent = 'Путь выделен. Нажмите Ctrl+C.';
+    }
+  };
+</script>
+</html>

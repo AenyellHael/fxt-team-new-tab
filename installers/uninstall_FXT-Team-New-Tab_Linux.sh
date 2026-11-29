@@ -1,14 +1,45 @@
 #!/bin/sh
 set -eu
-question='Удалите FXT Team New Tab в chrome://extensions во всех профилях Chrome. Удалить локальные файлы и расписание автообновлений?'
-if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v zenity >/dev/null; then
-    zenity --question --default-cancel --text="$question" || exit 0
-else
-    printf '%s [y/N] ' "$question"
-    read -r answer || exit 0
-    case "$answer" in y|Y) ;; *) exit 0;; esac
+message() {
+    printf '%s\n' "$1"
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v zenity >/dev/null; then
+        zenity --info --no-markup --title="FXT Team New Tab" --text="$1" || :
+    fi
+}
+if ! command -v python3 >/dev/null; then
+    message 'Для мастера удаления нужен Python 3.8 или новее.'
+    exit 1
 fi
-python3 - <<'PY'
+code=0
+python3 - "$0" 3<&0 <<'PY' || code=$?
+import base64
+import io
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+if sys.version_info < (3, 8):
+    sys.exit("Для мастера удаления нужен Python 3.8 или новее.")
+payload = "__WIZARD_BASE64__"
+with tempfile.TemporaryDirectory(prefix="fxt-remove-") as stage:
+    if payload.startswith("__"):
+        wizard = Path(sys.argv[1]).resolve().parents[1] / "update/profile-setup.py"
+    else:
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(payload))) as archive:
+            archive.extractall(stage)
+        wizard = Path(stage) / "update/profile-setup.py"
+    with os.fdopen(3) as user_input:
+        sys.exit(subprocess.run([sys.executable, str(wizard), "--uninstall"], stdin=user_input).returncode)
+PY
+case "$code" in
+    0) exit 0;;
+    20) ;;
+    *) message 'Не удалось запустить мастер удаления. Подробности в терминале.'; exit 1;;
+esac
+if ! details=$(python3 - 2>&1 <<'PY'
 import fcntl
 import json
 import os
@@ -19,7 +50,8 @@ root = Path.home() / ".local/share/fxtteam-new-tab"
 if root.is_symlink():
     raise SystemExit("Unexpected installation link")
 if not root.exists():
-    raise SystemExit("Папка установки отсутствует.")
+    print("Папка установки отсутствует.")
+    raise SystemExit(0)
 for name in ("extension", "extension/icons", "update", ".fxt-lock"):
     if (root / name).is_symlink():
         raise SystemExit("Unexpected link: " + name)
@@ -46,7 +78,7 @@ with lockfile.open("a") as lock:
     if host.exists() and json.loads(host.read_text())["path"] == str(root / "update/linux.py"):
         host.unlink()
     files = ["extension/popup.html", "extension/popup.js", "extension/manual-update.js", "extension/installed.js",
-             "update/native.cmd", "update/setup.ps1", "update/open-extensions.ps1", "update/install-help.html", "extension/newtab.html", "extension/newtab.js", "update/linux.py", "update/windows.ps1",
+             "update/native.cmd", "update/setup.ps1", "update/open-extensions.ps1", "update/install-help.html", "update/profile-setup.py", "extension/newtab.html", "extension/newtab.js", "update/linux.py", "update/windows.ps1",
              "update/allowed_signers", "update/repository.txt", "README.md", "extension/manifest.json"]
     files.extend(f"extension/icons/icon{size}.png" for size in (16, 32, 48, 128))
     for name in files:
@@ -57,3 +89,8 @@ for directory in (root / "extension/icons", root / "extension", root / "update",
         directory.rmdir()
 print("FXT Team New Tab удалено. Посторонние файлы, если они были, сохранены.")
 PY
+); then
+    message "Не удалось завершить удаление. $details"
+    exit 1
+fi
+message "$details"

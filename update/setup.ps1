@@ -22,7 +22,7 @@ if (![IO.Directory]::Exists($Destination)) {
         if ($installed.name -cne $next.name -or [version]$installed.version -gt [version]$next.version) {
             throw 'В папке другое расширение или более новая версия. Скачайте последний установщик FXT Team из GitHub Releases.'
         }
-        foreach ($name in 'native.cmd','windows.ps1','open-extensions.ps1') {
+        foreach ($name in 'native.cmd','windows.ps1','open-extensions.ps1','install-help.html') {
             $from = In-Folder $bundle $name
             $to = In-Folder $Destination $name
             if ([IO.File]::Exists($to)) { [IO.File]::Replace($from,$to,(Join-Path $bundle ($name+'.old'))) }

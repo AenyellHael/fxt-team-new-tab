@@ -4,6 +4,30 @@ document.querySelector('#version').textContent = 'Версия ' + chrome.runtim
 
 let nextAction = 'inspect';
 
+const addPage = document.querySelector('#add-page');
+const pageTitle = document.querySelector('#page-title');
+async function showCurrentPage() {
+  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+  if (!/^https?:\/\//i.test(tab?.url || '')) {
+    pageTitle.textContent = 'Откройте сайт, чтобы добавить его в док.';
+    return;
+  }
+  pageTitle.textContent = tab.title || new URL(tab.url).hostname;
+  addPage.disabled = false;
+  addPage.addEventListener('click', async () => {
+    addPage.disabled = true;
+    try {
+      const reply = await chrome.runtime.sendMessage({action: 'add-page', tabId: tab.id});
+      if (!reply?.ok) throw new Error();
+      window.close();
+    } catch {
+      pageTitle.textContent = 'Не удалось открыть форму. Попробуйте ещё раз.';
+      addPage.disabled = false;
+    }
+  });
+}
+showCurrentPage().catch(() => { pageTitle.textContent = 'Не удалось прочитать текущую вкладку.'; });
+
 button.addEventListener('click', async () => {
   if (button.disabled) return;
   const action = nextAction;

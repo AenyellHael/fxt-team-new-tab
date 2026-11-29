@@ -28,6 +28,10 @@
     button:enabled:hover { background: #ac87e447; }
     button:focus-visible { outline: 2px solid #d5c1ff; outline-offset: 3px; }
     button:disabled { opacity: .72; cursor: progress; }
+    #add-page { background: #2669cc; border-color: transparent; }
+    #add-page:enabled:hover { background: #205bb5; }
+    #add-page:disabled { cursor: default; }
+    #page-title { margin: 6px 0 16px; font-size: 12px; color: #cbd5e1; overflow-wrap: anywhere; }
   </style>
   <script src="popup.js" defer></script>
 </head>
@@ -38,6 +42,8 @@
       <div><h1>FXT Team New Tab</h1><span id="version"></span></div>
     </header>
     <p class="description">Открывает стартовую страницу FXT Team в каждой новой вкладке Chrome. Поиск и ваши ссылки доступны по Ctrl+T.</p>
+    <button type="button" id="add-page" disabled>Добавить страницу в док</button>
+    <p id="page-title" role="status"></p>
     <footer>
       <p role="status" id="status"></p>
       <button type="button" id="action">Проверить обновление</button>

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import io
 import re
 import subprocess
 import tempfile
@@ -23,6 +24,13 @@ def build_installers(source, bootstrap, output):
     for platform, suffix in (("Windows", ".cmd"), ("Linux", ".sh")):
         name = f"uninstall_FXT-Team-New-Tab_{platform}{suffix}"
         text = (source / "installers" / name).read_text(encoding="utf-8")
+        wizard = "open-extensions.ps1" if suffix == ".cmd" else "profile-setup.py"
+        with io.BytesIO() as buffer:
+            with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+                for entry in (wizard, "install-help.html"):
+                    archive.write(source / "update" / entry, "update/" + entry)
+                archive.write(source / "icons/icon48.png", "extension/icons/icon48.png")
+            text = text.replace("__WIZARD_BASE64__", base64.b64encode(buffer.getvalue()).decode("ascii"))
         if suffix == ".cmd":
             text = text.replace("\n", "\r\n")
         (output / name).write_bytes(text.encode("utf-8"))
@@ -59,7 +67,7 @@ def build(source, repository, key, output):
         with ZipFile(bootstrap, "w", ZIP_DEFLATED) as archive:
             for name in files:
                 archive.write(source / name, "extension/" + name)
-            for name in ("windows.ps1", "linux.py", "native.cmd", "setup.ps1", "open-extensions.ps1"):
+            for name in ("windows.ps1", "linux.py", "native.cmd", "setup.ps1", "open-extensions.ps1", "install-help.html", "profile-setup.py"):
                 archive.write(source / "update" / name, "update/" + name)
             archive.write(source / "README.md", "README.md")
             archive.writestr("update/allowed_signers", signers)
